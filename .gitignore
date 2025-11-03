@@ -1,0 +1,10 @@
+__pycache__
+*.pyc
+*.swp
+/build
+/dist
+/*.egg-info
+.coverage
+.DS_Store
+coverage.xml
+.scannerwork
