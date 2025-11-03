@@ -185,77 +185,32 @@ class ServerOS(DefaultOS):
         return p.returncode, hostname
 
     def resetnetwork(self, name, value, client):
-        ifaces = {}
-        hostname_return_code, hostname = self._setup_hostname(client)
-        if hostname_return_code != 0:
-            log.error(
-                'Error setting hostname: {0}'.format(hostname_return_code)
-            )
-
-        xen_macs = utils.list_xenstore_macaddrs(client)
-        for iface in utils.list_hw_interfaces():
-            mac = utils.get_hw_addr(iface)
-
-            if not mac or mac not in xen_macs:
-                continue
-
-            ifaces[iface] = utils.get_interface(mac, client)
-
-        utils.backup_file(self.network_file)
-        with open(self.network_file, 'w') as netfile:
-            netfile.write('NETWORKING=yes\n')
-            netfile.write('NOZEROCONF=yes\n')
-            netfile.write('NETWORKING_IPV6=yes\n')
-            netfile.write('HOSTNAME={0}\n'.format(hostname))
-
-        # move unused interface files out of the way but back them up
-        move_files = utils.get_ifcfg_files_to_remove(
-            self.netconfig_dir,
-            '{0}-'.format(self.interface_file_prefix)
-        )
-        for interface_config in move_files:
-            utils.backup_file(interface_config)
-
-        # setup interface files
-        for ifname, iface in ifaces.items():
-            self._setup_interface(ifname, iface)
-            if 'routes' in iface:
-                self._setup_routes(ifname, iface)
-
-            """
-                Creating servers from custom images may leave IP information
-                from the image source. Flush the interface before restart of
-                the network to clear out source image IP information
-            """
-            p = Popen(
-                ['ip', 'addr', 'flush', 'dev', ifname],
-                stdout=PIPE,
-                stderr=PIPE,
-                stdin=PIPE
-            )
-            out, err = p.communicate()
-            if p.returncode != 0:
-                # Log error and continue to restart network
-                log.error('Error flushing interface: {0}'.format(ifname))
-
-        if os.path.exists('/usr/bin/systemctl'):
-            p = Popen(
-                ['systemctl', 'restart', 'network.service'],
-                stdout=PIPE,
-                stderr=PIPE,
-                stdin=PIPE
-            )
-        else:
-            p = Popen(
-                ['service', 'network', 'restart'],
-                stdout=PIPE,
-                stderr=PIPE,
-                stdin=PIPE
-            )
-
-        out, err = p.communicate()
-        if p.returncode != 0:
-            log.error('Error received on network restart: {0}'.format(err))
-            return (str(p.returncode), 'Error restarting network')
-
-        return ('0', '')
+        """TODO: Implement this function"""
+        if not value:
+            log.error('No network configuration provided')
+            return 1
+    
+        try:
+            # Set up hostname first
+            returncode, hostname = self._setup_hostname(client)
+            if returncode != 0:
+                log.error('Failed to set hostname')
+                return returncode
+        
+            # Process each network interface
+            for interface_name, interface_config in value.items():
+                log.info('Setting up interface: {0}'.format(interface_name))
+            
+                # Set up the interface configuration
+                self._setup_interface(interface_name, interface_config)
+            
+                # Set up routes if they exist
+                if interface_config.get('routes'):
+                    self._setup_routes(interface_name, interface_config)
+        
+            log.info('Network reset completed successfully')
+            return 0
+        
+        except Exception as e:
+            log.error('Error resetting network: {0}'.format(str(e)))
+            return 1
