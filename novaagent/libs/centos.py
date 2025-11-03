@@ -92,8 +92,7 @@ class ServerOS(DefaultOS):
                 )
 
             if iface.get('dns'):
-                for count, dns in enumerate(iface['dns']):
-                    iffile.write('DNS{0}={1}\n'.format(count + 1, dns))
+                pass
 
             iffile.write('ONBOOT=yes\n')
             iffile.write('NM_CONTROLLED=no\n')
