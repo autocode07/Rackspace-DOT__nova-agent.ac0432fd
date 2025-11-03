@@ -19,7 +19,7 @@ from novaagent.libs import DefaultOS
 log = logging.getLogger(__name__)
 
 
-class ServerOS(DefaultOS):
+class ServerOS():
     def __init__(self):
         self.netconfig_dir = '/etc/sysconfig/network-scripts'
         self.interface_file_prefix = 'ifcfg'
