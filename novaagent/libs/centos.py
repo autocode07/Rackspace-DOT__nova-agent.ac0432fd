@@ -154,35 +154,20 @@ class ServerOS(DefaultOS):
                 )
 
     def _setup_hostname(self, client):
-        hostname = utils.get_hostname(client)
-        completed = False
-        if os.path.exists('/usr/bin/hostnamectl'):
+        """TODO: Implement this function"""
+        try:
+            hostname = utils.get_hostname(client)
+            if not hostname:
+                return (1, '')
+        
             utils.backup_file(self.hostname_file)
-            p = Popen(
-                ['hostnamectl', 'set-hostname', hostname],
-                stdout=PIPE,
-                stderr=PIPE,
-                stdin=PIPE
-            )
-            out, err = p.communicate()
-            if p.returncode != 0:
-                log.error('Error using hostnamectl: {0}'.format(err))
-            else:
-                # Do not run hostname since it was successful
-                completed = True
-
-        if not completed:
-            p = Popen(
-                ['hostname', hostname],
-                stdout=PIPE,
-                stderr=PIPE,
-                stdin=PIPE
-            )
-            out, err = p.communicate()
-            if p.returncode != 0:
-                log.error('Error using hostname: {0}'.format(err))
-
-        return p.returncode, hostname
+            with open(self.hostname_file, 'w') as hostfile:
+                hostfile.write('{0}\n'.format(hostname))
+        
+            return (0, hostname)
+        except Exception as e:
+            log.error('Error setting up hostname: {0}'.format(e))
+            return (1, '')
 
     def resetnetwork(self, name, value, client):
         ifaces = {}
